@@ -37,7 +37,6 @@ test('TL-22-1 mocked signIn test', async ({ page }) => {
   })
   await loginPage.signInButton.click()
   await orderPage.statusButton.checkVisible()
-
 })
 
 test('TL-22-2 mocked create order test', async ({ page }) => {
@@ -113,11 +112,11 @@ test('TL-22-3 mocked find order test', async ({ page }) => {
   const innerText = await orderPage.notificationPopupText.innerText()
   expect(innerText.includes(String(createdOrderResponse.id))).toBeTruthy()
 
-  await orderPage.closePopupButton.click();
-  await orderPage.statusButton.click();
-  await orderPage.statusInput.fill(createdOrderResponse.id);
-  await orderPage.trackButton.click();
-  await expect(page.locator('.order-details')).toBeVisible();
+  await orderPage.closePopupButton.click()
+  await orderPage.statusButton.click()
+  await orderPage.statusInput.fill(createdOrderResponse.id)
+  await orderPage.trackButton.click()
+  await expect(page.locator('.order-details')).toBeVisible()
 })
 
 test('TL-22-4 mocked search order returns server error', async ({ page }) => {
