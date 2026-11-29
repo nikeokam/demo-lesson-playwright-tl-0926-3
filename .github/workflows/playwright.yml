@@ -7,7 +7,7 @@ on:
 jobs:
   test:
     timeout-minutes: 60
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,13 +18,13 @@ jobs:
 
       - name: Run ESLint check
         run: |
-            echo "Running ESLint to check for linting issues..."
-            npm run lint   
+          echo "Running ESLint to check for linting issues..."
+          npm run lint   
 
       - name: Run Prettier check
         run: |
-            echo "Running Prettier to check for formatting issues..."
-            npm run check
+          echo "Running Prettier to check for formatting issues..."
+          npm run check
 
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps
