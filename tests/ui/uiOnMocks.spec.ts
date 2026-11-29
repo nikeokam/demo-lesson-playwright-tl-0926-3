@@ -232,7 +232,6 @@ test('TL-22-6 mocked search order with DELIVERED status', async ({ page }) => {
   await orderPage.statusButton.click()
   await orderPage.statusInput.fill(String(deliveredOrderResponse.id))
   await orderPage.trackButton.click()
-
   const orderDetails = page.locator('.order-details')
   await expect(orderDetails).toBeVisible()
   await expect(orderDetails).toContainText('DELIVERED')
