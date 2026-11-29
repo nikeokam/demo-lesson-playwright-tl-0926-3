@@ -1,25 +1,99 @@
-# Test Automation Template
+# Tallinn Delivery: UI test automation
 
-This project is a **Test Automation Template** designed for the course at **Tallinn Learning School**. It is intended for learning and practicing:
+Учебный проект для UI и end-to-end тестирования приложения Tallinn Delivery с помощью Playwright и TypeScript. Тестируется опубликованное веб-приложение; исходный код самого приложения в этом репозитории отсутствует. Тесты используют Page Object Model и для отдельных сценариев подменяют ответы backend.
 
-- The **Page Object Pattern**.
-- Writing **End-to-End (E2E) Tests**.
-- Using **Mocks** with **Playwright**.
+## Что делает приложение
 
-## Configuration Instructions
+Приложение доступно по адресу <https://fe-delivery.tallinn-learning.ee>. Главный экран авторизации содержит поля Login и Password, кнопку Sign in, кнопку Status для открытия поиска заказа и переключатели языка EN, RU и ET. Внизу расположены ссылки на Privacy Policy, Cookie Policy и Terms of Service.
 
-### Step 1: Rename the File
-Rename the provided `prod.env.example` file to `prod.env` in the root directory of the project.
+После авторизации пользователь может создать заказ, указав имя клиента, телефон и комментарий. При успешном создании приложение показывает уведомление с ID заказа. Через Status можно открыть форму поиска, ввести числовой tracking code и запросить сведения о заказе. В зависимости от ответа backend отображаются сведения о найденном заказе либо сообщение об ошибке сервера. Найденный заказ имеет статус, например `OPEN` или `DELIVERED`.
 
-### Step 2: Fill in the Values
-Open the `prod.env` file and fill in the following fields with the required configuration values:
+Это описание отражает поведение, проверяемое текущими тестами и осмотренной страницей. Оно не заменяет спецификацию backend и может не описывать все возможности приложения.
 
-- **TEST_USERNAME**: The username for the service.
-- **TEST_PASSWORD**: The password for the service.
-- **URL**: The base URL for the service.
+## Структура проекта
 
-Example:
-```plaintext
-TEST_USERNAME=myUsername
-TEST_PASSWORD=myPassword
-URL=https://example.com
+- `tests/ui/` — сценарии Playwright.
+  - `e2e-flow-simple.spec.ts` — базовые проверки формы авторизации и доступности формы создания заказа после входа.
+  - `e2e-flow-with-before.spec.ts` — заготовки сценариев с общей навигацией в `beforeEach`; некоторые тесты оставлены как учебные заготовки.
+  - `uiOnMocks.spec.ts` — сценарии с перехватом HTTP-запросов и подменой ответов: вход, создание и поиск заказа, серверная ошибка поиска, отображение `DELIVERED`.
+- `pom/pages/` — Page Object-ы LoginPage и OrderPage с локаторами и действиями страниц.
+- `pom/atoms/` — общие обертки для кнопок и полей ввода.
+- `config/env-data.ts` — загрузка и проверка переменных окружения.
+- `playwright.config.ts` — параметры запуска Playwright Test.
+
+В проекте задействованы тестовые атрибуты `data-name` (Playwright настроен использовать их как `getByTestId`) и несколько CSS-локаторов для элементов, у которых пока нет соответствующего Page Object локатора.
+
+## Подготовка
+
+Требуется Node.js и npm. Установите зависимости:
+
+```bash
+npm install
+```
+
+Создайте `env/prod.env` на основе `env/prod.env.example` и укажите учетные данные:
+
+```dotenv
+TEST_USERNAME=yourUsername
+TEST_PASSWORD=yourPassword
+URL=https://fe-delivery.tallinn-learning.ee
+```
+
+Файл `env/prod.env` исключен из Git. Не добавляйте в репозиторий реальные пароли и токены. Модуль `config/env-data.ts` проверяет наличие всех трех переменных при загрузке, поэтому они требуются и при запуске тестового набора с моками.
+
+## Запуск и команды
+
+Запустить весь набор тестов:
+
+```bash
+npm test
+```
+
+Запустить отдельный файл или тест:
+
+```bash
+npx playwright test tests/ui/uiOnMocks.spec.ts
+npx playwright test tests/ui/uiOnMocks.spec.ts --grep "DELIVERED"
+```
+
+Полезные режимы Playwright:
+
+```bash
+npx playwright test --headed
+npx playwright test --debug
+npx playwright show-report
+```
+
+`npm run check` проверяет форматирование, `npm run format` форматирует тестовые файлы, `npm run lint` запускает ESLint для тестов. Конфигурация запускает Chromium, задает viewport 1920×1080 и timeout 15 секунд. HTML-отчет создается Playwright; отчет и результаты тестов находятся в исключенных из Git каталогах.
+
+## Как устроены моки
+
+В `uiOnMocks.spec.ts` Playwright `page.route()` перехватывает backend-запросы к `https://backend.tallinn-learning.ee`:
+
+- `POST /login/student` получает тестовый ответ с JWT вместо реальной проверки учетных данных.
+- `POST /orders...` может вернуть заранее подготовленный заказ.
+- `GET /orders...` может вернуть заказ, включая статус `DELIVERED`, либо ответ HTTP 500 для проверки состояния ошибки.
+
+Мокированный тест проверяет поведение frontend с заданным ответом, но не подтверждает работу backend или корректность реальных учетных данных. E2E-сценарии в `e2e-flow-simple.spec.ts` обращаются к настроенному сервису и используют учетные данные из окружения.
+
+## Использование Playwright MCP
+
+Playwright MCP — инструментальная сессия браузера, доступная в поддерживающем MCP-клиенте (например, в этой сессии Codex). Это отдельный способ исследовать страницу и взаимодействовать с браузером; сам MCP не является командой npm и не запускает тесты из `tests/ui`. Для регрессионных проверок добавляйте сценарии в Playwright Test и запускайте их командами выше.
+
+Обычный рабочий процесс в MCP:
+
+1. Откройте адрес приложения инструментом навигации браузера, например `browser_navigate` с URL `https://fe-delivery.tallinn-learning.ee`.
+2. Получите accessibility snapshot (`browser_snapshot`), чтобы увидеть доступные заголовки, поля, кнопки и ссылки.
+3. Взаимодействуйте с элементами по ссылкам/refs из snapshot или по однозначному селектору: `browser_click`, `browser_fill_form`, `browser_type`.
+4. После действия снова снимите snapshot и проверьте новое состояние интерфейса. При необходимости исследуйте DOM через `browser_evaluate`, ошибки через `browser_console_messages`, запросы через `browser_network_requests`.
+5. Чтобы вернуться к исходному состоянию, используйте навигацию или новую изолированную вкладку (`browser_tabs`). Не вводите настоящие пароли в незнакомую среду и не отправляйте реальные заказы без необходимости.
+
+Имена инструментов могут отличаться в зависимости от MCP-клиента. MCP исследует браузерную страницу; сетевые моки для автоматизированного теста задаются в коде Playwright Test через `page.route()`, а не через обычные клики MCP.
+
+## Добавление теста
+
+1. Определите сценарий и ожидаемое состояние интерфейса.
+2. Используйте или дополните Page Object в `pom/pages/`, а общие элементы — в `pom/atoms/`.
+3. Для независимого теста backend настройте `page.route()` до действия, которое отправит запрос.
+4. Проверяйте результат утверждениями `expect(...)` из `@playwright/test`, включая конкретное сообщение или статус, когда это важно.
+5. Запустите целевой тест, затем соответствующий набор.
