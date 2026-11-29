@@ -13,6 +13,7 @@ export class OrderPage {
   readonly statusInput: Input;
   readonly closePopupButton: Button;
   readonly trackButton: Button;
+  readonly serverErrorText: Locator;
 
   constructor(page: Page) {
     this.page = page
@@ -25,6 +26,7 @@ export class OrderPage {
     this.statusInput = new Input(page, 'searchOrder-input')
     this.closePopupButton = new Button(page, 'orderSuccessfullyCreated-popup-close-button')
     this.trackButton = new Button(page, 'searchOrder-submitButton')
+    this.serverErrorText = this.page.locator('[data-name="serverError-title"]')
   }
 
   async getOrderId(): Promise<number> {
