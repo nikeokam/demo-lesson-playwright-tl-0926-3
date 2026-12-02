@@ -70,8 +70,7 @@ test('TL-22-2 mocked create order test', async ({ page }) => {
     }
   })
   await orderPage.createOrderBtn.click()
-  const innerText = await orderPage.notificationPopupText.innerText()
-  expect(innerText.includes(String(createdOrderResponse.id))).toBeTruthy()
+  await expect(orderPage.trackingCodeText(createdOrderResponse.id)).toBeVisible()
 })
 
 test('TL-22-3 mocked find order test', async ({ page }) => {
@@ -109,8 +108,7 @@ test('TL-22-3 mocked find order test', async ({ page }) => {
     }
   })
   await orderPage.createOrderBtn.click()
-  const innerText = await orderPage.notificationPopupText.innerText()
-  expect(innerText.includes(String(createdOrderResponse.id))).toBeTruthy()
+  await expect(orderPage.trackingCodeText(createdOrderResponse.id)).toBeVisible()
 
   await orderPage.closePopupButton.click()
   await orderPage.statusButton.click()
@@ -154,7 +152,7 @@ test('TL-22-4 mocked search order returns server error', async ({ page }) => {
   await orderPage.statusButton.click()
   await orderPage.statusInput.fill(faker.string.numeric(9))
   await orderPage.trackButton.click()
-  await orderPage.serverErrorText.innerText()
+  await expect(orderPage.serverErrorText).toBeVisible()
 })
 
 test('TL-22-5 mocked create order then search returns server error', async ({ page }) => {
@@ -192,14 +190,13 @@ test('TL-22-5 mocked create order then search returns server error', async ({ pa
     }
   })
   await orderPage.createOrderBtn.click()
-  const innerText = await orderPage.notificationPopupText.innerText()
-  expect(innerText.includes(String(createdOrderResponse.id))).toBeTruthy()
+  await expect(orderPage.trackingCodeText(createdOrderResponse.id)).toBeVisible()
 
   await orderPage.closePopupButton.click()
   await orderPage.statusButton.click()
   await orderPage.statusInput.fill(faker.string.numeric(9))
   await orderPage.trackButton.click()
-  await orderPage.serverErrorText.innerText()
+  await expect(orderPage.serverErrorText).toBeVisible()
 })
 
 test('TL-22-6 mocked search order with DELIVERED status', async ({ page }) => {
@@ -235,4 +232,39 @@ test('TL-22-6 mocked search order with DELIVERED status', async ({ page }) => {
   const orderDetails = page.locator('.order-details')
   await expect(orderDetails).toBeVisible()
   await expect(orderDetails).toContainText('DELIVERED')
+})
+
+test('TL-22-7 mocked search order not found', async ({ page }) => {
+  const loginPage = new LoginPage(page)
+  const orderPage = new OrderPage(page)
+
+  await loginPage.open()
+  await loginPage.usernameField.fill(faker.lorem.word(10))
+  await loginPage.passwordField.fill(faker.lorem.word(10))
+  await page.route(`${beUrl}/login/student`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      body: tempJWT,
+    })
+  })
+  await loginPage.signInButton.click()
+  await orderPage.statusButton.checkVisible()
+
+  await page.route(`${beUrl}/orders**`, async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 404,
+        body: JSON.stringify({ message: 'Order not found' }),
+      })
+    } else {
+      await route.abort()
+    }
+  })
+
+  await orderPage.statusButton.click()
+  await orderPage.statusInput.fill(faker.string.numeric(9))
+  await orderPage.trackButton.click()
+
+  await expect(orderPage.orderNotFoundText).toBeVisible()
+  await expect(orderPage.orderNotFoundText).toContainText('Order not found')
 })
